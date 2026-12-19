@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoneyWise — Make Every Rupee Count.</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div class="modal-backdrop hidden" id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="modal-card modal-lg">
+      <div class="onboarding-header">
+        <div class="brand-lockup">
+          <svg class="brand-svg" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="currentColor" opacity="0.12"/>
+            <path d="M9 24V13l6.5 6L22 13v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M23 11l4-3v6" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <h2 id="onboardingTitle">Welcome to MoneyWise</h2>
+            <p class="muted text-sm">Make Every Rupee Count. Set up your local student profile to begin.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="onboardingForm" class="form-stack">
+        <div class="form-row">
+          <label>
+            Your Name *
+            <input type="text" id="onboardName" class="input" required maxlength="40" placeholder="e.g., Kabir" />
+          </label>
+          <label>
+            Preferred Currency
+            <select id="onboardCurrency" class="input">
+              <option value="INR" selected>INR (₹) — Default</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            Theme Preference
+            <select id="onboardTheme" class="input">
+              <option value="dark" selected>Dark Mode (Default)</option>
+              <option value="light">Light Mode</option>
+            </select>
+          </label>
+          <label>
+            Initial Monthly Budget (₹, optional)
+            <input type="number" id="onboardBudget" class="input" min="0" step="1" placeholder="e.g., 1500" />
+          </label>
+        </div>
+
+        <div class="onboard-note">
+          Local-only prototype: No login, password, or bank details are collected. New users start with a clean dashboard; you can load demo data anytime.
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="onboardLoadDemoBtn">Start with Demo Data</button>
+          <button type="submit" class="btn btn-primary">Create Local Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-lockup">
+        <svg class="brand-svg" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="9" fill="currentColor" opacity="0.14"/>
+          <path d="M9 24V13l6.5 6L22 13v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M23 11l4-3v6" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <span class="brand-name">MoneyWise</span>
+          <span class="brand-tagline">Make Every Rupee Count.</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Primary navigation">
+        <button class="nav-item active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-item" data-tab="transactions">Transactions</button>
+        <button class="nav-item" data-tab="goals">Goals & Budget</button>
+        <button class="nav-item" data-tab="simulator">Spend Simulator</button>
+        <button class="nav-item" data-tab="academy">Academy</button>
+        <button class="nav-item" data-tab="profile">Profile & Data</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="profile-chip" id="sidebarProfileChip" data-goto="profile">
+          <div class="avatar" id="sidebarAvatar">MW</div>
+          <div class="profile-chip-meta">
+            <strong id="sidebarName">Student</strong>
+            <span class="muted text-xs">Local Profile · INR</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" id="openAddModalBtn">+ Add Entry</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-ghost btn-sm mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation">☰</button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Real-time pocket money, spending intelligence, and savings goals.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="demo-badge hidden" id="demoBadge">Demo Data Active</span>
+          <button class="btn btn-outline btn-sm" id="themeToggleBtn" title="Toggle Dark/Light Theme">Light Mode</button>
+          <button class="btn btn-primary btn-sm mobile-add-btn" id="mobileAddBtn">+ Add</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="alerts-grid" id="smartAlertsContainer"></div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card kpi-hero">
+              <span class="kpi-label">Current Balance</span>
+              <strong class="kpi-value" id="kpiBalance">₹0</strong>
+              <span class="kpi-hint">Income minus expenses</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Total Income</span>
+              <strong class="kpi-value text-teal" id="kpiIncome">₹0</strong>
+              <span class="kpi-hint">Pocket money, gifts & rewards</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Total Expenses</span>
+              <strong class="kpi-value text-rose" id="kpiExpense">₹0</strong>
+              <span class="kpi-hint" id="kpiBudgetHint">No monthly budget set</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Net Savings (Current)</span>
+              <strong class="kpi-value text-gold" id="kpiSavings">₹0</strong>
+              <span class="kpi-hint" id="kpiSavingsRate">0% savings rate</span>
+            </div>
+          </div>
+
+          <div class="card goal-spotlight" id="dashGoalCard">
+            <div class="goal-spotlight-top">
+              <div>
+                <span class="pill-gold">Primary Savings Goal</span>
+                <h2 id="dashGoalTitle">No goal set yet</h2>
+                <p class="muted text-sm" id="dashGoalSubtitle">Create a savings goal to track daily and weekly targets.</p>
+              </div>
+              <div class="goal-spotlight-stats">
+                <strong id="dashGoalPercent">0%</strong>
+                <span id="dashGoalFigures">₹0 / ₹0</span>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="dashGoalBar" style="width: 0%"></div>
+            </div>
+            <div class="goal-spotlight-footer">
+              <span id="dashGoalDaily">Set a goal in Goals & Budget.</span>
+              <button class="btn btn-outline btn-sm" data-goto="goals">Manage Goals</button>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Spending by Category</h3>
+                  <p class="muted text-sm">Actual expense distribution</p>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+              <p class="empty-state hidden" id="categoryChartEmpty">No expenses recorded yet. Add an expense to view category analytics.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Income vs. Expenses</h3>
+                  <p class="muted text-sm">Monthly cash flow comparison</p>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+              <p class="empty-state hidden" id="monthlyChartEmpty">No transactions yet. Add income or expenses to compare monthly trends.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Transactions</h3>
+                <button class="btn btn-ghost btn-sm" data-goto="transactions">View All</button>
+              </div>
+              <div id="recentList" class="tx-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>MoneyWise Insights</h3>
+                <span class="pill-teal">Rule-Based</span>
+              </div>
+              <ul id="insightsList" class="insights-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TRANSACTIONS -->
+        <section id="tab-transactions" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Transaction History</h2>
+                <p class="muted text-sm">Newest first. Search, filter, edit, or delete with automatic recalculation.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn-outline btn-sm" id="thisWeekBtn">This Week (7d)</button>
+                <button class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV</button>
+                <button class="btn btn-ghost btn-sm" id="clearFiltersBtn">Reset Filters</button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <input type="text" id="searchInput" class="input" placeholder="Search description or category..." />
+              <select id="filterType" class="input">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+              <select id="filterCategory" class="input">
+                <option value="all">All Categories</option>
+              </select>
+              <input type="date" id="filterFrom" class="input" aria-label="Start date" />
+              <input type="date" id="filterTo" class="input" aria-label="End date" />
+            </div>
+
+            <div class="table-wrap">
+              <table class="tx-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+            <div id="historyEmpty" class="empty-state hidden">
+              <p>No transactions match your current filters.</p>
+              <button class="btn btn-primary btn-sm" id="emptyAddBtn">+ Add Transaction</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. GOALS & BUDGET -->
+        <section id="tab-goals" class="tab-panel">
+          <div class="split-grid">
+            <div class="card">
+              <h2>Create / Update Savings Goal</h2>
+              <p class="muted text-sm">Track multiple goals. Progress reflects actual recorded balance (never inflated).</p>
+              <form id="goalForm" class="form-stack">
+                <input type="hidden" id="goalIdInput" />
+                <label>
+                  Goal Name *
+                  <input type="text" id="goalTitleInput" class="input" required maxlength="50" placeholder="e.g., Bicycle, Headphones" />
+                </label>
+                <div class="form-row">
+                  <label>
+                    Target Amount (₹) *
+                    <input type="number" id="goalAmountInput" class="input" required min="1" step="1" placeholder="3000" />
+                  </label>
+                  <label>
+                    Target Date *
+                    <input type="date" id="goalDateInput" class="input" required />
+                  </label>
+                </div>
+                <div class="header-actions">
+                  <button type="submit" class="btn btn-primary" id="saveGoalBtn">Save Goal</button>
+                  <button type="button" class="btn btn-ghost hidden" id="cancelGoalEditBtn">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2>Monthly Budget & Milestones</h2>
+              <p class="muted text-sm">Set a monthly spending limit and monitor savings milestones.</p>
+              <form id="budgetForm" class="form-stack">
+                <label>
+                  Monthly Budget (₹)
+                  <input type="number" id="budgetInput" class="input" required min="1" step="1" placeholder="1500" />
+                </label>
+                <button type="submit" class="btn btn-outline">Update Budget</button>
+              </form>
+              <div class="calc-box" id="budgetStatusBox"></div>
+
+              <h3 class="mt-16">Goal Milestones</h3>
+              <div class="milestones-grid" id="milestonesContainer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Your Savings Goals</h3>
+              <span class="muted text-sm" id="goalsCountLabel">0 goals</span>
+            </div>
+            <div id="goalsList" class="goals-list"></div>
+          </div>
+        </section>
+
+        <!-- 4. SMART SPEND SIMULATOR -->
+        <section id="tab-simulator" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Smart Spend Simulator</h2>
+                <p class="muted text-sm">Think before you spend. Compare buying now vs. saving using your actual balance and goal.</p>
+              </div>
+              <span class="pill-gold">Signature Feature</span>
+            </div>
+
+            <form id="simForm" class="form-row">
+              <label>
+                Planned Purchase Name
+                <input type="text" id="simItemInput" class="input" maxlength="50" value="Wireless Earbuds" />
+              </label>
+              <label>
+                Planned Purchase Amount (₹)
+                <input type="number" id="simAmountInput" class="input" min="1" step="1" value="300" required />
+              </label>
+            </form>
+
+            <div class="sim-results" id="simResults"></div>
+          </div>
+        </section>
+
+        <!-- 5. MONEYWISE ACADEMY -->
+        <section id="tab-academy" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>MoneyWise Academy</h2>
+                <p class="muted text-sm">Short, practical financial literacy lessons in Indian Rupees (₹) with quick checks.</p>
+              </div>
+              <span class="badge" id="academyProgressBadge">0 / 6 Completed</span>
+            </div>
+            <div id="academyLessons" class="lessons-grid"></div>
+          </div>
+        </section>
+
+        <!-- 6. PROFILE & DATA -->
+        <section id="tab-profile" class="tab-panel">
+          <div class="split-grid">
+            <div class="card">
+              <h2>Local Profile & Preferences</h2>
+              <p class="muted text-sm">Stored transparently in browser LocalStorage. No backend login or bank details.</p>
+              <form id="profileForm" class="form-stack">
+                <label>
+                  Display Name *
+                  <input type="text" id="profileNameInput" class="input" required maxlength="40" />
+                </label>
+                <div class="form-row">
+                  <label>
+                    Currency
+                    <input type="text" class="input" value="INR (₹)" disabled />
+                  </label>
+                  <label>
+                    Theme
+                    <select id="profileThemeInput" class="input">
+                      <option value="dark">Dark Mode</option>
+                      <option value="light">Light Mode</option>
+                    </select>
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Preferences</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2>Backup, Demo Data & Reset</h2>
+              <p class="muted text-sm">Export a JSON backup, restore a previous backup, load sample demo data, or clear everything.</p>
+              <div class="form-stack">
+                <div class="header-actions">
+                  <button class="btn btn-outline" id="backupJsonBtn">Download Backup (JSON)</button>
+                  <label class="btn btn-outline file-label">
+                    Restore Backup
+                    <input type="file" id="restoreJsonInput" accept="application/json" hidden />
+                  </label>
+                </div>
+                <div class="header-actions">
+                  <button class="btn btn-outline" id="loadDemoBtn">Load Demo Data</button>
+                  <button class="btn btn-danger-outline" id="clearAllBtn">Clear All Personal Data</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Transaction Modal -->
+  <div class="modal-backdrop hidden" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="txModalTitle">Add Transaction</h3>
+        <button class="btn btn-ghost btn-sm" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+      <form id="txForm" class="form-stack" novalidate>
+        <input type="hidden" id="txIdInput" />
+        <div class="segmented">
+          <button type="button" class="seg-btn active" data-type="expense" id="typeExpenseBtn">Expense</button>
+          <button type="button" class="seg-btn" data-type="income" id="typeIncomeBtn">Income</button>
+        </div>
+        <div class="form-row">
+          <label>
+            Amount (₹) *
+            <input type="number" id="txAmountInput" class="input" min="1" step="0.01" required placeholder="e.g., 150" />
+          </label>
+          <label>
+            Date *
+            <input type="date" id="txDateInput" class="input" required />
+          </label>
+        </div>
+        <label>
+          Category *
+          <select id="txCategoryInput" class="input" required></select>
+        </label>
+        <label>
+          Description (optional)
+          <input type="text" id="txNoteInput" class="input" maxlength="80" placeholder="e.g., Bus fare, Canteen snacks" />
+        </label>
+        <p class="form-error hidden" id="txFormError"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
